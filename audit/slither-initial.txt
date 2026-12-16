@@ -1,0 +1,53 @@
+'npx hardhat clean' running (wd: C:\Users\dana1\Academic-Credentials-Registry)
+'npx hardhat clean --global' running (wd: C:\Users\dana1\Academic-Credentials-Registry)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\logging\__init__.py", line 1163, in emit
+    stream.write(msg + self.terminator)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u25c7' in position 27: character maps to <undefined>
+Call stack:
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Scripts\slither.exe\__main__.py", line 7, in <module>
+    sys.exit(main())
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\slither\__main__.py", line 815, in main
+    main_impl(all_detector_classes=detectors, all_printer_classes=printers)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\slither\__main__.py", line 936, in main_impl
+    ) = process_all(filename, args, detector_classes, printer_classes)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\slither\__main__.py", line 100, in process_all
+    compilations = compile_all(target, **vars(args))
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\crytic_compile.py", line 870, in compile_all
+    compilations.append(CryticCompile(target, **kwargs))
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\crytic_compile.py", line 279, in __init__
+    self._compile(**kwargs)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\crytic_compile.py", line 725, in _compile
+    self._platform.compile(self, **kwargs)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\platform\hardhat.py", line 213, in compile
+    detected_paths = self._get_hardhat_paths(base_cmd, kwargs)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\platform\hardhat.py", line 336, in _get_hardhat_paths
+    config_str = self._run_hardhat_console(base_cmd, print_paths)
+  File "C:\Users\dana1\AppData\Local\Programs\Python\Python312\Lib\site-packages\crytic_compile\platform\hardhat.py", line 381, in _run_hardhat_console
+    LOGGER.info("Problem executing hardhat: %s", stderr)
+Message: 'Problem executing hardhat: %s'
+Arguments: ('\u25c7 injected env (0) from .env\n\u25c7 injected env (0) from .env\n',)
+'npx hardhat compile --force' running (wd: C:\Users\dana1\Academic-Credentials-Registry)
+INFO:Detectors:
+Detector: timestamp
+CredentialRegistry.revokeCredential(bytes32) (contracts/CredentialRegistry.sol#186-209) uses timestamp for comparisons
+	Dangerous comparisons:
+	- require(bool,string)(credentials[credentialId].status != CredentialStatus.NotIssued,Credential does not exist) (contracts/CredentialRegistry.sol#190-194)
+	- require(bool,string)(credentials[credentialId].status == CredentialStatus.Active,Credential is not active) (contracts/CredentialRegistry.sol#196-200)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#block-timestamp
+INFO:Detectors:
+Detector: solc-version
+Version constraint ^0.8.20 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)
+	- VerbatimInvalidDeduplication
+	- FullInlinerNonExpressionSplitArgumentEvaluationOrder
+	- MissingSideEffectsOnSelectorAccess.
+It is used by:
+	- ^0.8.20 (contracts/CredentialRegistry.sol#3)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity
+INFO:Slither:. analyzed (1 contracts with 102 detectors), 2 result(s) found
