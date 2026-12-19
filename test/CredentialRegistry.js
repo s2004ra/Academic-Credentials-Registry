@@ -71,14 +71,14 @@ describe("CredentialRegistry - Design and Registration", function () {
       registry.connect(unauthorizedUser).registerCredential(
         credentialHash
       )
-    ).to.be.revertedWith("Only authorized issuer");
+    ).to.be.revertedWithCustomError(registry, "NotIssuer");
   });
 
   // Test 4: Reject zero credential hash
   it("Should reject a zero credential hash", async function () {
     await expect(
       registry.connect(issuer).registerCredential(ethers.ZeroHash)
-    ).to.be.revertedWith("Invalid credential hash");
+    ).to.be.revertedWithCustomError(registry, "InvalidHash");
   });
 
   // Test 5: Prevent duplicate credential hashes
@@ -87,7 +87,7 @@ describe("CredentialRegistry - Design and Registration", function () {
 
     await expect(
       registry.connect(issuer).registerCredential(credentialHash)
-    ).to.be.revertedWith("Credential already exists");
+    ).to.be.revertedWithCustomError(registry, "CredentialAlreadyExists");
   });
 
   // Test 6: Check CredentialIssued event

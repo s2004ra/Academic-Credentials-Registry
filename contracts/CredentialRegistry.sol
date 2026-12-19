@@ -1,8 +1,22 @@
-
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 contract CredentialRegistry {
+
+    // Custom errors (cheaper than revert strings)
+    error NotAdmin();
+    error NotIssuer();
+    error InvalidAdminAddress();
+    error AlreadyAdmin();
+    error NotAnAdmin();
+    error CannotRemoveLastAdmin();
+    error InvalidIssuerAddress();
+    error IssuerAlreadyAuthorized();
+    error IssuerNotAuthorized();
+    error InvalidHash();
+    error CredentialAlreadyExists();
+    error CredentialDoesNotExist();
+    error CredentialNotActive();
 
     // 1. Credential status
     enum CredentialStatus {
@@ -11,12 +25,12 @@ contract CredentialRegistry {
         Revoked
     }
 
-    // 2. Credential data structure
+    // 2. Credential data structure (packed into two storage slots)
     struct Credential {
-        bytes32 credentialHash;
-        address issuer;
-        uint256 issueDate;
-        CredentialStatus status;
+        bytes32 credentialHash;      // slot 1
+        address issuer;              // slot 2: 20 bytes
+        uint48 issueDate;            // slot 2: 6 bytes
+        CredentialStatus status;     // slot 2: 1 byte
     }
 
     // 3. State variables
@@ -24,9 +38,10 @@ contract CredentialRegistry {
     mapping(address => bool) public authorizedIssuers;
     mapping(address => bool) public universityAdmins;
     mapping(bytes32 => bool) public registeredCredentialHashes;
-    
-    uint256 public adminCount;
-    uint256 public nextCredentialId = 1;
+
+    // Both counters share a single storage slot
+    uint128 public adminCount;
+    uint128 public nextCredentialId;
 
     // 4. Events
     event CredentialIssued(
@@ -44,21 +59,14 @@ contract CredentialRegistry {
     event AdminAdded(address indexed admin);
     event AdminRemoved(address indexed admin);
 
-
     // 5. Access control modifiers
     modifier onlyAdmin() {
-        require(
-            universityAdmins[msg.sender],
-            "Only university admin"
-        );
+        if (!universityAdmins[msg.sender]) revert NotAdmin();
         _;
     }
 
     modifier onlyIssuer() {
-        require(
-            authorizedIssuers[msg.sender],
-            "Only authorized issuer"
-        );
+        if (!authorizedIssuers[msg.sender]) revert NotIssuer();
         _;
     }
 
@@ -66,6 +74,7 @@ contract CredentialRegistry {
     constructor() {
         universityAdmins[msg.sender] = true;
         adminCount = 1;
+        nextCredentialId = 1;
 
         emit AdminAdded(msg.sender);
     }
@@ -75,11 +84,11 @@ contract CredentialRegistry {
         external
         onlyAdmin
     {
-        require(admin != address(0), "Invalid admin address");
-        require(!universityAdmins[admin], "Already an admin");
+        if (admin == address(0)) revert InvalidAdminAddress();
+        if (universityAdmins[admin]) revert AlreadyAdmin();
 
         universityAdmins[admin] = true;
-        adminCount++;
+        unchecked { adminCount++; } // cannot realistically overflow uint128
 
         emit AdminAdded(admin);
     }
@@ -89,11 +98,13 @@ contract CredentialRegistry {
         external
         onlyAdmin
     {
-        require(universityAdmins[admin], "Not an admin");
-        require(adminCount > 1, "Cannot remove last admin");
+        if (!universityAdmins[admin]) revert NotAnAdmin();
+
+        uint128 count = adminCount; // single SLOAD
+        if (count <= 1) revert CannotRemoveLastAdmin();
 
         universityAdmins[admin] = false;
-        adminCount--;
+        unchecked { adminCount = count - 1; } // safe: count > 1
 
         emit AdminRemoved(admin);
     }
@@ -103,8 +114,8 @@ contract CredentialRegistry {
         external
         onlyAdmin
     {
-        require(issuer != address(0), "Invalid issuer address");
-        require(!authorizedIssuers[issuer], "Issuer already authorized");
+        if (issuer == address(0)) revert InvalidIssuerAddress();
+        if (authorizedIssuers[issuer]) revert IssuerAlreadyAuthorized();
 
         authorizedIssuers[issuer] = true;
 
@@ -116,7 +127,7 @@ contract CredentialRegistry {
         external
         onlyAdmin
     {
-        require(authorizedIssuers[issuer], "Issuer not authorized");
+        if (!authorizedIssuers[issuer]) revert IssuerNotAuthorized();
 
         authorizedIssuers[issuer] = false;
 
@@ -124,36 +135,33 @@ contract CredentialRegistry {
     }
 
     // 11. Register a new academic credential
-    
-function registerCredential(bytes32 credentialHash)
-    external
-    onlyIssuer
-    returns (bytes32 credentialId)
-{
-    require(
-        credentialHash != bytes32(0),
-        "Invalid credential hash"
-    );
+    function registerCredential(bytes32 credentialHash)
+        external
+        onlyIssuer
+        returns (bytes32 credentialId)
+    {
+        if (credentialHash == bytes32(0)) revert InvalidHash();
+        if (registeredCredentialHashes[credentialHash]) {
+            revert CredentialAlreadyExists();
+        }
 
-    require(
-        !registeredCredentialHashes[credentialHash],
-        "Credential already exists"
-    );
+        // Read the counter once, write it back once
+        uint128 id = nextCredentialId;
+        credentialId = bytes32(uint256(id));
+        unchecked { nextCredentialId = id + 1; }
 
-    credentialId = bytes32(nextCredentialId);
-    nextCredentialId++;
+        registeredCredentialHashes[credentialHash] = true;
 
-    registeredCredentialHashes[credentialHash] = true;
+        credentials[credentialId] = Credential({
+            credentialHash: credentialHash,
+            issuer: msg.sender,
+            issueDate: uint48(block.timestamp),
+            status: CredentialStatus.Active
+        });
 
-    credentials[credentialId] = Credential({
-        credentialHash: credentialHash,
-        issuer: msg.sender,
-        issueDate: block.timestamp,
-        status: CredentialStatus.Active
-    });
+        emit CredentialIssued(credentialId, msg.sender);
+    }
 
-    emit CredentialIssued(credentialId, msg.sender);
-}
     // 12. Verify an academic credential
     function verifyCredential(
         bytes32 credentialId,
@@ -165,46 +173,31 @@ function registerCredential(bytes32 credentialHash)
     {
         Credential storage credential = credentials[credentialId];
 
-        // Check if the credential exists
-        if (credential.status == CredentialStatus.NotIssued) {
-            return false;
-        }
-
-        // Check if the credential hash matches
-        if (credential.credentialHash != credentialHash) {
-            return false;
-        }
-
-        // Check if the credential is active
+        // Single read of the status; the hash slot is read only if Active
         if (credential.status != CredentialStatus.Active) {
             return false;
         }
 
-        return true;
+        return credential.credentialHash == credentialHash;
     }
-   // 13. Revoke an academic credential
+
+    // 13. Revoke an academic credential
     function revokeCredential(bytes32 credentialId)
         external
         onlyAdmin
     {
-        require(
-            credentials[credentialId].status !=
-                CredentialStatus.NotIssued,
-            "Credential does not exist"
-        );
+        Credential storage credential = credentials[credentialId];
+        CredentialStatus currentStatus = credential.status; // single SLOAD
 
-        require(
-            credentials[credentialId].status ==
-                CredentialStatus.Active,
-            "Credential is not active"
-        );
+        if (currentStatus == CredentialStatus.NotIssued) {
+            revert CredentialDoesNotExist();
+        }
+        if (currentStatus != CredentialStatus.Active) {
+            revert CredentialNotActive();
+        }
 
-        credentials[credentialId].status =
-            CredentialStatus.Revoked;
+        credential.status = CredentialStatus.Revoked;
 
-        emit CredentialRevoked(
-            credentialId,
-            msg.sender
-        );
+        emit CredentialRevoked(credentialId, msg.sender);
     }
 }
