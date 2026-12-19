@@ -1,7 +1,7 @@
 
 require("@nomicfoundation/hardhat-toolbox");
 require("dotenv").config();
-
+require("@nomicfoundation/hardhat-verify");
 const {
   SEPOLIA_RPC_URL,
   PRIVATE_KEY,
