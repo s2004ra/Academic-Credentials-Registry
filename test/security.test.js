@@ -21,11 +21,11 @@ describe("CredentialRegistry - Security", function () {
 
   it("Should reject invalid admin additions", async function () {
     await expect(registry.addAdministrator(ethers.ZeroAddress))
-      .to.be.revertedWith("Invalid admin address");
+      .to.be.revertedWithCustomError(registry, "InvalidAdminAddress");
     await expect(registry.addAdministrator(admin.address))
-      .to.be.revertedWith("Already an admin");
+      .to.be.revertedWithCustomError(registry, "AlreadyAdmin");
     await expect(registry.connect(user).addAdministrator(user.address))
-      .to.be.revertedWith("Only university admin");
+      .to.be.revertedWithCustomError(registry, "NotAdmin");
   });
 
   it("Should remove an administrator", async function () {
@@ -37,35 +37,35 @@ describe("CredentialRegistry - Security", function () {
 
   it("Should reject invalid admin removals", async function () {
     await expect(registry.removeAdministrator(other.address))
-      .to.be.revertedWith("Not an admin");
+      .to.be.revertedWithCustomError(registry, "NotAnAdmin");
     await expect(registry.removeAdministrator(admin.address))
-      .to.be.revertedWith("Cannot remove last admin");
+      .to.be.revertedWithCustomError(registry, "CannotRemoveLastAdmin");
     await expect(registry.connect(user).removeAdministrator(admin.address))
-      .to.be.revertedWith("Only university admin");
+      .to.be.revertedWithCustomError(registry, "NotAdmin");
   });
 
   it("Should reject invalid issuer authorizations", async function () {
     await expect(registry.authorizeIssuer(ethers.ZeroAddress))
-      .to.be.revertedWith("Invalid issuer address");
+      .to.be.revertedWithCustomError(registry, "InvalidIssuerAddress");
     await registry.authorizeIssuer(other.address);
     await expect(registry.authorizeIssuer(other.address))
-      .to.be.revertedWith("Issuer already authorized");
+      .to.be.revertedWithCustomError(registry, "IssuerAlreadyAuthorized");
     await expect(registry.connect(user).authorizeIssuer(user.address))
-      .to.be.revertedWith("Only university admin");
+      .to.be.revertedWithCustomError(registry, "NotAdmin");
   });
 
   it("Should block a removed issuer from registering", async function () {
     await registry.authorizeIssuer(other.address);
     await registry.removeIssuer(other.address);
     await expect(registry.connect(other).registerCredential(hash))
-      .to.be.revertedWith("Only authorized issuer");
+      .to.be.revertedWithCustomError(registry, "NotIssuer");
   });
 
   it("Should reject invalid issuer removals", async function () {
     await expect(registry.removeIssuer(other.address))
-      .to.be.revertedWith("Issuer not authorized");
+      .to.be.revertedWithCustomError(registry, "IssuerNotAuthorized");
     await expect(registry.connect(user).removeIssuer(other.address))
-      .to.be.revertedWith("Only university admin");
+      .to.be.revertedWithCustomError(registry, "NotAdmin");
   });
 
   it("Should keep credentials valid after issuer removal", async function () {

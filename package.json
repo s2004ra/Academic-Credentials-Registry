@@ -5,7 +5,9 @@
   "main": "index.js",
  "scripts": {
     "test": "hardhat test",
-    "coverage": "hardhat coverage"
+    "coverage": "hardhat coverage",
+    "gas": "hardhat run scripts/gas-compare.js",
+    "test:gas": "REPORT_GAS=true hardhat test"
 },
   "keywords": [],
   "author": "",

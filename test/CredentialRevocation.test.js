@@ -70,12 +70,12 @@ describe("CredentialRegistry - Revocation and Access Control", function () {
         await expect(
             registry.connect(unauthorizedUser)
                 .revokeCredential(credentialId)
-        ).to.be.revertedWith("Only university admin");
+        ).to.be.revertedWithCustomError(registry, "NotAdmin");
 
         await expect(
             registry.connect(issuer)
                 .revokeCredential(credentialId)
-        ).to.be.revertedWith("Only university admin");
+        ).to.be.revertedWithCustomError(registry, "NotAdmin");
 
         const credential =
             await registry.credentials(credentialId);
@@ -92,7 +92,7 @@ describe("CredentialRegistry - Revocation and Access Control", function () {
         await expect(
             registry.connect(admin)
                 .revokeCredential(invalidId)
-        ).to.be.revertedWith("Credential does not exist");
+        ).to.be.revertedWithCustomError(registry, "CredentialDoesNotExist");
     });
 
     // Test 4: Repeated revocation
@@ -105,7 +105,7 @@ describe("CredentialRegistry - Revocation and Access Control", function () {
         await expect(
             registry.connect(admin)
                 .revokeCredential(credentialId)
-        ).to.be.revertedWith("Credential is not active");
+        ).to.be.revertedWithCustomError(registry, "CredentialNotActive");
     });
 
 });
