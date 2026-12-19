@@ -1,0 +1,61 @@
+GAS REPORT - AFTER OPTIMIZATION
+Optimized contract | Solidity 0.8.28 | Optimizer: enabled (200 runs) | 27 tests passing
+
+--- hardhat-gas-reporter (npx hardhat test, REPORT_GAS=true) ---
+|             Solc version: 0.8.28             ·  Optimizer enabled: true  ·  Runs: 200  ·  Block limit: 30000000 gas  │
+···············································|···························|·············|······························
+|  Methods                                                                                                             │
+·······················|·······················|·············|·············|·············|···············|··············
+|  Contract            ·  Method               ·  Min        ·  Max        ·  Avg        ·  # calls      ·  usd (avg)  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  addAdministrator     ·          -  ·          -  ·      52628  ·            2  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  authorizeIssuer      ·      47602  ·      47614  ·      47613  ·           22  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  registerCredential   ·          -  ·          -  ·      97853  ·           25  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  removeAdministrator  ·          -  ·          -  ·      30823  ·            1  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  removeIssuer         ·          -  ·          -  ·      25570  ·            2  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  CredentialRegistry  ·  revokeCredential     ·          -  ·          -  ·      30570  ·            3  ·          -  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  Deployments                                 ·                                         ·  % of limit   ·             │
+···············································|·············|·············|·············|···············|··············
+|  CredentialRegistry                          ·          -  ·          -  ·     655423  ·        2.2 %  ·          -  │
+·----------------------------------------------|-------------|-------------|-------------|---------------|-------------·
+
+
+
+--- Deployment, bytecode and verifyCredential (scripts/measure.js, estimateGas for the read-only function) ---
+Deployment                                      655,423
+Runtime bytecode (bytes)                          2,571
+addAdministrator()                               52,616
+authorizeIssuer()                                47,614
+registerCredential()                             97,841
+verifyCredential() (estimateGas, active)         26,394
+revokeCredential()                               30,570
+removeAdministrator()                            30,811
+removeIssuer()                                   25,570
+
+--- Optimizations applied ---
+1. Optimizer enabled (200 runs) in hardhat.config.js.
+2. issueDate uint256 -> uint48 so issuer + issueDate + status share one slot (credential = 2 slots instead of 4).
+3. adminCount and nextCredentialId uint256 -> uint128 so they share one slot.
+4. require strings replaced with custom errors (NotAdmin, NotIssuer, InvalidHash, ...).
+5. Storage reads cached in local variables (nextCredentialId, adminCount, status).
+6. unchecked arithmetic only where overflow/underflow is impossible.
+7. verifyCredential reads status once and the hash only when Active.
+
+--- Comparison (hardhat-gas-reporter averages) ---
+Function              Before     After     Saved
+Deployment          1,567,337   655,423   911,914 (58.2%)
+registerCredential    142,588    97,853    44,735 (31.4%)
+revokeCredential       31,217    30,570       647 (2.1%)
+removeAdministrator    31,237    30,823       414 (1.3%)
+addAdministrator       53,029    52,628       401 (0.8%)
+authorizeIssuer        47,938    47,613       325 (0.7%)
+removeIssuer           25,913    25,570       343 (1.3%)
+verifyCredential (est.)   27,162    26,394       768 (2.8%)
+Runtime bytecode (B)    6,725     2,571     4,154 (61.8%)
+Optimizer only (original code): deployment 795,633 gas, runtime bytecode 3,120 bytes.
